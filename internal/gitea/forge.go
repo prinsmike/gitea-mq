@@ -166,16 +166,19 @@ func (f *giteaForge) MirrorCheck(ctx context.Context, owner, name, sha, checkCon
 }
 
 func (f *giteaForge) GetRequiredChecks(ctx context.Context, owner, name, branch string) ([]string, error) {
-	bp, err := f.client.GetBranchProtection(ctx, owner, name, branch)
+	// The branch endpoint rather than branch_protections/{name}: it needs only
+	// read access, where branch_protections needs a repository admin, and it
+	// also finds a rule whose name is a glob.
+	b, err := f.client.GetBranch(ctx, owner, name, branch)
 	if err != nil {
 		return nil, err
 	}
-	if bp == nil || !bp.EnableStatusCheck {
+	if b == nil || !b.EnableStatusCheck {
 		return nil, nil
 	}
 	// Never report ourselves as a required external check.
 	var out []string
-	for _, c := range bp.StatusCheckContexts {
+	for _, c := range b.StatusCheckContexts {
 		if forge.IsOwnContext(c) {
 			continue
 		}

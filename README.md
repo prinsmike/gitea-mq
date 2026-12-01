@@ -46,7 +46,10 @@ larger suite than PR CI).
   back to polling every `GITEA_MQ_POLL_INTERVAL`.
 - PostgreSQL
 - For Gitea/Forgejo: an API token with `repository` and `issue` read/write scopes
-  (the PR timeline and comments are served via the issue API)
+  (the PR timeline and comments are served via the issue API). Write access to
+  each managed repo is enough for the queue itself; topic discovery and
+  auto-setup also need the token's user to be a repo admin (see
+  [Repo selection](#repo-selection) and [Auto-setup](#auto-setup))
 
 ## Configuration
 
@@ -151,7 +154,8 @@ GITEA_MQ_REPOS=org/app,org/lib
 Topic discovery: tag repos in Gitea with a topic (e.g. `merge-queue`) and let
 gitea-mq find them. Any repo the API token has admin access to and that carries
 the topic gets picked up. Repos are re-discovered periodically, so adding or
-removing the topic on a repo is enough.
+removing the topic on a repo is enough. A token whose user is not a repo admin
+needs the static list instead.
 
 ```bash
 GITEA_MQ_TOPIC=merge-queue
@@ -221,7 +225,11 @@ On startup, gitea-mq configures each managed repository:
 
 If the GitHub App lacks the Administration permission, auto-setup is skipped
 with a warning and the queue still runs against whatever the operator
-pre-configured.
+pre-configured. The same holds on Gitea when the token's user is not a repo
+admin: add `gitea-mq` to the branch protection's required status checks
+yourself. gitea-mq reads the required checks from the branch
+(`GET /repos/{owner}/{repo}/branches/{branch}`), which needs only read access,
+so it still waits for the right checks.
 
 `GITEA_MQ_EXTERNAL_URL` is the externally reachable URL of gitea-mq itself
 (e.g. `https://mq.example.com`), not the Gitea URL. It is used for webhook
